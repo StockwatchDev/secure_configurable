@@ -79,7 +79,13 @@ jobs:
       - name: Rename folder and commit
         run: |
           echo "Renaming site folder and committing"
-          git checkout gh-pages
+          if git ls-remote --exit-code --heads origin gh-pages; then
+            git checkout gh-pages
+          else
+            # first run: start an empty gh-pages branch; the built (gitignored) site/ folder survives this
+            git checkout --orphan gh-pages
+            git rm -rf --quiet .
+          fi
           rm -rf "$FOLDERNAME"
           mv site "$FOLDERNAME"
           git add "$FOLDERNAME"/
