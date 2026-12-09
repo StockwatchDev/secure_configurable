@@ -1,0 +1,58 @@
+[project]
+name = "secure_configurable"
+version = "0.1.0.dev0"
+description = "Adds an application_settings ConfigSection to secure, for file-based configuration of HTTP security headers"
+authors = [{ name = "Stockwatchdevs", email = "stockwatchdevs@gmail.com" }]
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.11,<4.0"
+keywords = ["secure", "security headers", "http", "configuration", "application_settings", "dataclass", "pydantic", "toml"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+# secure 2.x has a different API than 1.x
+dependencies = ["application-settings>=0.6.0", "pydantic>=2.7", "secure>=2.0,<3"]
+
+[project.urls]
+Homepage = "https://github.com/StockwatchDev/secure_configurable"
+Repository = "https://github.com/StockwatchDev/secure_configurable"
+
+[dependency-groups]
+testing = ["pytest>=7.0", "pytest-cov>=4.0.0", "packaging>=22"]
+
+[tool.poetry]
+requires-poetry = ">=2.3"
+packages = [{include = "secure_configurable", from = "src"}]
+include = [
+    { path = "CHANGELOG.md", format = "sdist" },
+    { path = "tests", format = "sdist" },
+    { path = "examples", format = "sdist" },
+]
+
+# dependency groups are only installed when asked for
+[tool.poetry.group]
+testing = { optional = true }
+
+[tool.poetry.requires-plugins]
+poetry-bumpversion = ">=0.3"
+
+[tool.poetry_bumpversion.file."CHANGELOG.md"]
+search = '## [{current_version}] - Unreleased'
+replace = '## [{new_version}] - Unreleased'
+
+[tool.poetry_bumpversion.file."src/secure_configurable/_version.py"]
+
+[build-system]
+build-backend = "poetry.core.masonry.api"
+requires = ["poetry-core>=2.2"]
