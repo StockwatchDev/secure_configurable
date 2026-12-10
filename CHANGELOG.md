@@ -9,4 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added 0.1.0 ###
 
-- Project set up; no functionality yet.
+- A `SecureConfigSection` for [secure](https://pypi.org/project/secure/) 2.x: a preset (`basic`, `balanced` or
+  `strict`)
+  of which headers can be replaced or removed by sections in a config file, and custom headers can be added.
+- Sections for the headers Content-Security-Policy, Strict-Transport-Security, Permissions-Policy, Referrer-Policy,
+  X-Frame-Options, X-Content-Type-Options, Cross-Origin-Opener-Policy, Cross-Origin-Resource-Policy,
+  Cross-Origin-Embedder-Policy, Cache-Control and Reporting-Endpoints.
+- Values are validated when the config is loaded, also where `secure` does not.
+- Show the headers of a config file with `python -m secure_configurable -c config.toml`, or get the `Secure` object
+  with
+  `secure_from_cli()`. Both use the new `SecureStandaloneConfig`.
+- Examples, and documentation with a generated overview of all options.

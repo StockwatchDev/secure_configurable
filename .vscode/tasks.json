@@ -46,6 +46,12 @@
             "problemMatcher": []
         },
         {
+            "label": "generate options page of the docs",
+            "type": "shell",
+            "command": "poetry run python helperscripts/generate_configuration_page.py",
+            "problemMatcher": []
+        },
+        {
             "label": "serve docs locally",
             "type": "shell",
             "command": "poetry run zensical serve",
