@@ -1,0 +1,146 @@
+"""ConfigSection for secure: a preset, with the possibility to replace or remove its headers."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import field, fields
+from typing import Annotated, Literal
+
+from application_settings import ConfigSectionBase, attributes_doc, dataclass
+from pydantic import AfterValidator, Field
+from secure import CustomHeader, Preset, Secure
+from secure.headers import BaseHeader
+
+from secure_configurable.csp import CSPConfigSection
+from secure_configurable.header_section_base import HeaderConfigSectionBase
+from secure_configurable.permissions_policy import PermissionsPolicyConfigSection
+from secure_configurable.reporting_endpoints import ReportingEndpointsConfigSection
+from secure_configurable.simple_headers import (
+    CacheControlConfigSection,
+    CrossOriginEmbedderPolicyConfigSection,
+    CrossOriginOpenerPolicyConfigSection,
+    CrossOriginResourcePolicyConfigSection,
+    HSTSConfigSection,
+    ReferrerPolicyConfigSection,
+    XContentTypeOptionsConfigSection,
+    XFrameOptionsConfigSection,
+)
+
+
+def _replace_or_append(
+    headers: list[BaseHeader], new_header: BaseHeader | None, is_replaced: Callable[[BaseHeader], bool]
+) -> None:
+    """Put new_header in the place of the first header that it replaces, or at the end if there is none;
+    if new_header is None, then remove the header that is replaced."""
+    index = next((i for i, header in enumerate(headers) if is_replaced(header)), None)
+    if index is None:
+        if new_header is not None:
+            headers.append(new_header)
+    elif new_header is None:
+        del headers[index]
+    else:
+        headers[index] = new_header
+
+
+# An HTTP header name is a token (RFC 9110). Not all versions of secure check names and values well enough: older ones
+# accept names with spaces and values with line breaks, which would let a value add headers to the response.
+_HeaderName = Annotated[str, Field(pattern=r"^[A-Za-z0-9!#$%&'*+.^_`|~-]+$")]
+
+
+def _check_header_value(value: str) -> str:
+    """A header value may contain a tab, but no other control characters."""
+    if any((ord(char) < 0x20 and char != "\t") or ord(char) == 0x7F for char in value):
+        raise ValueError("a header value cannot contain control characters, such as line breaks")
+    return value
+
+
+_HeaderValue = Annotated[str, AfterValidator(_check_header_value)]
+
+
+def _has_name(name: str) -> Callable[[BaseHeader], bool]:
+    return lambda header: header.header_name.lower() == name.lower()
+
+
+@attributes_doc
+@dataclass(frozen=True)
+class SecureConfigSection(ConfigSectionBase):  # pylint: disable=too-many-instance-attributes
+    """ConfigSection for secure: the HTTP security headers to set on responses.
+
+    The headers start as those of the preset. A section of a header that is present in the config file replaces that
+    header of the preset as a whole, with the defaults of that section and not those of the preset; a section with
+    'enabled = false' removes the header. Headers that you do not configure stay as they are in the preset.
+    """
+
+    preset: Literal["basic", "balanced", "strict"] = "balanced"
+    """The starting point: the headers of this preset of secure. 'balanced' is a practical default for many
+    applications, 'basic' is compatible with Helmet and 'strict' is tighter and more isolated. Default: 'balanced'."""
+
+    csp: CSPConfigSection | None = None
+    """Replaces the Content-Security-Policy of the preset."""
+
+    hsts: HSTSConfigSection | None = None
+    """Replaces the Strict-Transport-Security of the preset."""
+
+    permissions_policy: PermissionsPolicyConfigSection | None = None
+    """Replaces the Permissions-Policy of the preset."""
+
+    referrer_policy: ReferrerPolicyConfigSection | None = None
+    """Replaces the Referrer-Policy of the preset."""
+
+    x_frame_options: XFrameOptionsConfigSection | None = None
+    """Replaces the X-Frame-Options of the preset."""
+
+    x_content_type_options: XContentTypeOptionsConfigSection | None = None
+    """Replaces the X-Content-Type-Options of the preset."""
+
+    cross_origin_opener_policy: CrossOriginOpenerPolicyConfigSection | None = None
+    """Replaces the Cross-Origin-Opener-Policy of the preset."""
+
+    cross_origin_resource_policy: CrossOriginResourcePolicyConfigSection | None = None
+    """Replaces the Cross-Origin-Resource-Policy of the preset."""
+
+    cross_origin_embedder_policy: CrossOriginEmbedderPolicyConfigSection | None = None
+    """Replaces the Cross-Origin-Embedder-Policy of the preset."""
+
+    cache_control: CacheControlConfigSection | None = None
+    """Replaces the Cache-Control of the preset."""
+
+    reporting_endpoints: ReportingEndpointsConfigSection | None = None
+    """Sets the Reporting-Endpoints header, which defines the groups that reports can be sent to."""
+
+    custom_headers: dict[_HeaderName, _HeaderValue] = field(default_factory=dict)
+    """Other headers to set, as name = value. A header of the preset with the same name is replaced. For a header
+    that has a section, use that section. Default: {}, i.e., none."""
+
+    def __post_init__(self) -> None:
+        if self.csp and self.csp.enabled and (group := self.csp.report_to):
+            endpoints = self.reporting_endpoints
+            if endpoints is None or not endpoints.enabled or group not in endpoints.endpoints:
+                raise ValueError(
+                    f"csp.report_to refers to the group '{group}', which is not defined in reporting_endpoints"
+                )
+        self.as_secure()  # fail when loading the config instead of when it is applied
+
+    def _header_sections(self) -> list[HeaderConfigSectionBase]:
+        """The sections of headers that are present, in the order that they are declared."""
+        return [
+            section
+            for section_field in fields(self)
+            if isinstance(section := getattr(self, section_field.name), HeaderConfigSectionBase)
+        ]
+
+    def as_secure(self) -> Secure:
+        """Create the Secure object that sets the configured headers."""
+        headers = list(Secure.from_preset(Preset(self.preset)).headers_list)
+        for name, value in self.custom_headers.items():
+            # a header with the name of one of the sections is not replaced by that section, which is found below
+            _replace_or_append(headers, CustomHeader(name, value), _has_name(name))
+        for section in self._header_sections():
+            _replace_or_append(headers, section.as_secure_header(), section.replaces)
+
+        names = [header.header_name.lower() for header in headers]
+        if duplicates := sorted({name for name in names if names.count(name) > 1}):
+            raise ValueError(f"header(s) set more than once, by a section and by custom_headers: {duplicates}")
+        secure = Secure()
+        secure.headers_list = headers
+        return secure

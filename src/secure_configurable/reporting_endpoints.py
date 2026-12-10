@@ -8,6 +8,7 @@ from typing import Annotated
 from application_settings import attributes_doc, dataclass
 from pydantic import AfterValidator, Field
 from secure import CustomHeader
+from secure.headers import BaseHeader
 
 from secure_configurable.header_section_base import HeaderConfigSectionBase
 
@@ -46,6 +47,10 @@ class ReportingEndpointsConfigSection(HeaderConfigSectionBase):
     def __post_init__(self) -> None:
         if self.enabled and not self.endpoints:
             raise ValueError("at least one endpoint must be set; use enabled = false to leave out the header")
+
+    def replaces(self, header: BaseHeader) -> bool:
+        # the header is a CustomHeader, like others, so what makes it the same header is its name
+        return header.header_name.lower() == HEADER_NAME.lower()
 
     def _build_header(self) -> CustomHeader:
         value = ", ".join(f'{name}="{url}"' for name, url in self.endpoints.items())

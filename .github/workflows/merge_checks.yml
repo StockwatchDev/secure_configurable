@@ -19,6 +19,8 @@ jobs:
         python: ['3.11', '3.12', '3.13', '3.14', '3.15']
         toxenv: ['testing', 'typing']
         include:
+          - python: '3.11'
+            toxenv: 'minsecure'
           - python: '3.12'
             toxenv: 'style'
           - python: '3.12'

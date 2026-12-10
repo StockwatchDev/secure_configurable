@@ -17,6 +17,10 @@ class HeaderConfigSectionBase(ConfigSectionBase):
         """Return the secure header object that this section describes, or None if the header is not enabled."""
         return self._build_header() if self.enabled else None
 
+    def replaces(self, header: BaseHeader) -> bool:
+        """Whether this section replaces the given header of a preset: that is the header of the same kind."""
+        return isinstance(header, type(self._build_header()))
+
     @abstractmethod
     def _build_header(self) -> BaseHeader:
         """Return the secure header object that this section describes; only called if enabled."""
