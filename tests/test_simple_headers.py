@@ -4,20 +4,20 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
-from secure import Secure
-from secure.headers import BaseHeader
 
+from secure_configurable.header_section_base import HeaderConfigSectionBase
 from secure_configurable.simple_headers import (
     CacheControlConfigSection,
     CrossOriginEmbedderPolicyConfigSection,
     CrossOriginOpenerPolicyConfigSection,
     CrossOriginResourcePolicyConfigSection,
-    HeaderConfigSectionBase,
     HSTSConfigSection,
     ReferrerPolicyConfigSection,
     XContentTypeOptionsConfigSection,
     XFrameOptionsConfigSection,
 )
+
+from .helpers import emitted
 
 ALL_SECTIONS: list[type[HeaderConfigSectionBase]] = [
     HSTSConfigSection,
@@ -29,14 +29,6 @@ ALL_SECTIONS: list[type[HeaderConfigSectionBase]] = [
     CrossOriginEmbedderPolicyConfigSection,
     CacheControlConfigSection,
 ]
-
-
-def emitted(header: BaseHeader | None) -> str:
-    """The 'Name: value' line that secure would set for this header."""
-    assert header is not None
-    secure = Secure()
-    secure.headers_list.append(header)
-    return str(secure)
 
 
 @pytest.mark.parametrize(

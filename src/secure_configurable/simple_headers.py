@@ -6,10 +6,9 @@ A ConfigSection that is present in a config file replaces the header of the secu
 
 from __future__ import annotations
 
-from abc import abstractmethod
 from typing import Annotated, Literal
 
-from application_settings import ConfigSectionBase, attributes_doc, dataclass
+from application_settings import attributes_doc, dataclass
 from pydantic import Field
 from secure import (
     CacheControl,
@@ -21,28 +20,13 @@ from secure import (
     XContentTypeOptions,
     XFrameOptions,
 )
-from secure.headers import BaseHeader
+
+from secure_configurable.header_section_base import HeaderConfigSectionBase
 
 _ONE_YEAR_IN_SECONDS = 31_536_000
 _NonNegativeInt = Annotated[int, Field(ge=0)]
 # A negative number means 'not set' for the optional numeric directives, as in uvicorn_configurable
 _OptionalSeconds = Annotated[int, Field(ge=-1)]
-
-
-@dataclass(frozen=True)
-class HeaderConfigSectionBase(ConfigSectionBase):
-    """Base class of the ConfigSections that configure one security header."""
-
-    enabled: bool = True
-    """Whether or not to set this header; False leaves it out, also when the preset contains it. Default: True."""
-
-    def as_secure_header(self) -> BaseHeader | None:
-        """Return the secure header object that this section describes, or None if the header is not enabled."""
-        return self._build_header() if self.enabled else None
-
-    @abstractmethod
-    def _build_header(self) -> BaseHeader:
-        """Return the secure header object that this section describes; only called if enabled."""
 
 
 @attributes_doc
