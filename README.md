@@ -50,12 +50,25 @@ python -m secure_configurable -c config.toml
 ```
 
 The same can be done from your own code with `secure_from_cli()`, which reads the `-c` option and returns a
-`secure.Secure` object.
+`secure.Secure` object. If your application has no other settings, give that to the middleware of your web framework,
+here FastAPI:
+
+```python
+from fastapi import FastAPI
+from secure.middleware import SecureASGIMiddleware
+
+from secure_configurable import secure_from_cli
+
+app = FastAPI()
+app.add_middleware(SecureASGIMiddleware, secure=secure_from_cli())
+```
+
+Run your application with `-c config.toml`, using a config file like the one above.
 
 ### With your own config class ###
 
 If your application has more settings, add a `SecureConfigSection` to your config and give the result to the
-middleware of your web framework, here FastAPI:
+middleware in the same way:
 
 ```python
 from application_settings import ConfigBase, config_filepath_from_cli, dataclass
