@@ -137,7 +137,7 @@ class CSPConfigSection(HeaderConfigSectionBase):  # pylint: disable=too-many-ins
 
     report_to: _ReportGroup = ""
     """Name of the reporting endpoint group to send violation reports to; the group itself has to be defined with a
-    Reporting-Endpoints header. Default: '', i.e., not set."""
+    Reporting-Endpoints header, see ReportingEndpointsConfigSection. Default: '', i.e., not set."""
 
     report_only: bool = False
     """Whether or not to only report violations and not enforce the policy, by using the header
