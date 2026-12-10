@@ -4,7 +4,15 @@ import importlib.util
 from pathlib import Path
 from types import ModuleType
 
+import pytest
+
 HELPERSCRIPTS = Path(__file__).parent.parent / "helperscripts"
+PAGE = Path(__file__).parent.parent / "docs" / "docs" / "3-Configuration.md"
+
+# the source distribution has the tests, but neither the script nor the page, so these cannot run there
+pytestmark = pytest.mark.skipif(
+    not (HELPERSCRIPTS.is_dir() and PAGE.is_file()), reason="the docs and the helperscripts are not in this tree"
+)
 
 
 def load_generator() -> ModuleType:

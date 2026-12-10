@@ -94,6 +94,14 @@ app.add_middleware(SecureASGIMiddleware, secure=ExampleConfig.get().secure_confi
 Run your application with `-c config.toml`, using a config file like the one above. See the
 [documentation](https://stockwatchdev.github.io/secure_configurable/develop/) for all options.
 
+The `-c` option is read from the command line of your own program, so start the server from it, as the FastAPI example
+does with `uvicorn.run(app)`, and run `python main.py -c config.toml`. The command `uvicorn main:app` does not accept
+`-c`: the file is then looked for in the default location in your home folder, and without a file you get the headers
+of the `balanced` preset, with a warning in the log. To use a file with that command, give the path in your code:
+replace `config_filepath_from_cli(ExampleConfig, load=True)` by `ExampleConfig.set_filepath("config.toml", load=True)`,
+or, without a config class of your own, call `SecureStandaloneConfig.set_filepath("config.toml", load=True)` and use
+`SecureStandaloneConfig.get().secure_config.as_secure()` instead of `secure_from_cli()`.
+
 ## License ##
 
 This project is licensed under the terms of the MIT license.

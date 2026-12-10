@@ -20,7 +20,7 @@ jobs:
         toxenv: ['testing', 'typing']
         include:
           - python: '3.11'
-            toxenv: 'minsecure'
+            toxenv: 'mindeps'
           # the tools of these run on the Python version that is used for development
           - python: '3.14'
             toxenv: 'style'

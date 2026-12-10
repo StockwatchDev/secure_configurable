@@ -142,7 +142,7 @@ isolated_build = true
 envlist =
     py{311,312,313,314,315}-testing
     py{311,312,313,314,315}-typing
-    py311-minsecure
+    py311-mindeps
     style
     security
     docs
@@ -150,13 +150,14 @@ envlist =
 [testenv]
 allowlist_externals = poetry
 
-# tests against the oldest secure that the dependencies allow; keep both versions in line with that minimum
-[testenv:py311-minsecure]
+# tests against the oldest secure and pydantic that the dependencies allow; keep these versions in line with the
+# minimum in [project] dependencies (application-settings 0.6.0 is the oldest there is, so the latest one is that)
+[testenv:py311-mindeps]
 commands_pre =
     poetry install --no-root --with testing -v
-    poetry run python -m pip install secure==2.0.1
+    poetry run python -m pip install secure==2.0.1 pydantic==2.7.*
 commands =
-    poetry run python -c "from importlib.metadata import version; assert version('secure') == '2.0.1'"
+    poetry run python -c "from importlib.metadata import version; assert version('secure') == '2.0.1' and version('pydantic').startswith('2.7.')"
     poetry run python -m pytest tests/ --import-mode importlib
 
 [testenv:py{311,312,313,314,315}-testing]
