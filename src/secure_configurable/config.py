@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import field, fields
 from typing import Annotated, Literal
@@ -25,6 +26,7 @@ from secure_configurable.simple_headers import (
     XContentTypeOptionsConfigSection,
     XFrameOptionsConfigSection,
 )
+from secure_configurable.weaker_headers import weaker_in
 
 
 def _replace_or_append(
@@ -41,6 +43,8 @@ def _replace_or_append(
     else:
         headers[index] = new_header
 
+
+logger = logging.getLogger(__name__)
 
 # An HTTP header name is a token (RFC 9110). Not all versions of secure check names and values well enough: older ones
 # accept names with spaces and values with line breaks, which would let a value add headers to the response.
@@ -123,7 +127,33 @@ class SecureConfigSection(ConfigSectionBase):  # pylint: disable=too-many-instan
                 raise ValueError(
                     f"csp.report_to refers to the group '{group}', which is not defined in reporting_endpoints"
                 )
-        self.as_secure()  # fail when loading the config instead of when it is applied
+        # fail when loading the config instead of when it is applied
+        self._warn_if_weaker(self.as_secure())
+
+    def _warn_if_weaker(self, secure: Secure) -> None:
+        """Log a warning for each header that is weaker than the same header of the preset. Removing a header with
+        'enabled = false' is a choice that is clear from the file, so that gives no warning."""
+        from_preset = {
+            h.header_name.lower(): h.header_value for h in Secure.from_preset(Preset(self.preset)).headers_list
+        }
+        now = {header.header_name.lower(): header.header_value for header in secure.headers_list}
+        for header in secure.headers_list:
+            name = header.header_name.lower()
+            enforced = name.removesuffix("-report-only")
+            reasons: list[str] = []
+            if name in from_preset and from_preset[name] != header.header_value:
+                reasons = weaker_in(name, from_preset[name], header.header_value)
+            elif name != enforced and enforced in from_preset and enforced not in now:
+                reasons = ["it only reports violations and does not enforce the policy"]
+                reasons += weaker_in(enforced, from_preset[enforced], header.header_value)
+            if reasons:
+                logger.warning(
+                    "%s is weaker than in the preset '%s': %s. A section replaces the header of the preset as a "
+                    "whole, so check that this is what you want.",
+                    header.header_name,
+                    self.preset,
+                    "; ".join(reasons),
+                )
 
     def _header_sections(self) -> list[HeaderConfigSectionBase]:
         """The sections of headers that are present, in the order that they are declared."""

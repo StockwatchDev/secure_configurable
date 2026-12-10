@@ -14,14 +14,83 @@ The examples assume that your config class has a field `secure_config: SecureCon
 then a TOML table within `secure_config`; if you name the field differently, the table names change accordingly.
 
 Values outside the listed options, negative numbers where they have no meaning and combinations that do not work, such
-as
-`preload` without `include_subdomains`, are rejected with a `ValidationError` when the configuration is loaded, see
+as `preload` without `include_subdomains`, are rejected with a `ValidationError` when the configuration is loaded, see
 [Basic usage](2-Basic_usage.md#what-is-checked-when-loading).
 
 TOML has no value for "nothing", so a list that is empty means that the directive is not set, which for the content
 security policy is also the way to remove one of its defaults. A negative number means "not set" in `cache_control`.
 
 <!-- BEGIN GENERATED OPTIONS (helperscripts/generate_configuration_page.py) -->
+
+## Contents of the presets ##
+
+The headers that each preset of `secure` sets; `-` means that the preset does not set the
+header. A section for a header **replaces** the header of the preset as a whole: what you do not set in the
+section gets the default of the section, as listed below, and not the value of the preset. Compare with this
+page, and check the result for your file with `python -m secure_configurable -c config.toml`.
+
+| **Header** | **basic** | **balanced** | **strict** |
+| --- | --- | --- | --- |
+| Cache-Control | - | - | `no-store, max-age=0` |
+| Cross-Origin-Embedder-Policy | - | - | `require-corp` |
+| Cross-Origin-Opener-Policy | `same-origin` | `same-origin` | `same-origin` |
+| Cross-Origin-Resource-Policy | `same-origin` | `same-origin` | - |
+| Origin-Agent-Cluster | `?1` | - | - |
+| Permissions-Policy | - | `geolocation=(), microphone=(), camera=()` | `geolocation=(), microphone=(), camera=()` |
+| Referrer-Policy | `no-referrer` | `strict-origin-when-cross-origin` | `no-referrer` |
+| Server | - | *empty* | *empty* |
+| Strict-Transport-Security | `max-age=31536000; includeSubDomains` | `max-age=31536000; includeSubDomains` | `max-age=63072000; includeSubDomains` |
+| X-Content-Type-Options | `nosniff` | `nosniff` | `nosniff` |
+| X-DNS-Prefetch-Control | `off` | - | - |
+| X-Download-Options | `noopen` | - | - |
+| X-Frame-Options | `SAMEORIGIN` | `SAMEORIGIN` | `DENY` |
+| X-Permitted-Cross-Domain-Policies | `none` | - | - |
+| X-XSS-Protection | `0` | - | - |
+
+The Content-Security-Policy of the presets, with one directive per line:
+
+**basic**
+
+```text
+default-src 'self';
+base-uri 'self';
+font-src 'self' https: data:;
+form-action 'self';
+frame-ancestors 'self';
+img-src 'self' data:;
+object-src 'none';
+script-src 'self';
+script-src-attr 'none';
+style-src 'self' https: 'unsafe-inline';
+upgrade-insecure-requests
+```
+
+**balanced**
+
+```text
+default-src 'self';
+base-uri 'self';
+font-src 'self' https: data:;
+form-action 'self';
+frame-ancestors 'self';
+img-src 'self' data:;
+object-src 'none';
+script-src 'self';
+script-src-attr 'none';
+style-src 'self' https: 'unsafe-inline';
+upgrade-insecure-requests
+```
+
+**strict**
+
+```text
+default-src 'self';
+script-src 'self';
+style-src 'self';
+object-src 'none';
+base-uri 'none';
+frame-ancestors 'none'
+```
 
 ## Secure ##
 

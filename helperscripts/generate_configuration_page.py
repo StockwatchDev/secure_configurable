@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from attributes_doc import get_doc
+from secure import Preset, Secure
 
 from secure_configurable import SecureConfigSection
 from secure_configurable.header_section_base import HeaderConfigSectionBase
@@ -89,11 +90,44 @@ def _table(cls: type, fields: list[dataclasses.Field[Any]]) -> list[str]:
 
 def _section_class(annotation: Any) -> type[HeaderConfigSectionBase] | None:
     """The class of a field that is an optional header section, otherwise None."""
-    if typing.get_origin(annotation) in (typing.Union, types.UnionType):
+    # 'X | None' has the origin typing.Union as of Python 3.14, and types.UnionType before that
+    union_types = (typing.Union, types.UnionType)  # pylint: disable=consider-alternative-union-syntax
+    if typing.get_origin(annotation) in union_types:
         for arg in typing.get_args(annotation):
             if isinstance(arg, type) and issubclass(arg, HeaderConfigSectionBase):
                 return arg
     return None
+
+
+def _presets_lines() -> list[str]:
+    """The headers that each preset of secure sets: a table for the short values, code blocks for the long CSP."""
+    headers = {
+        preset: {h.header_name: h.header_value for h in Secure.from_preset(preset).headers_list} for preset in Preset
+    }
+    csp = "Content-Security-Policy"
+    names = sorted({name for values in headers.values() for name in values} - {csp})
+
+    def cell(values: dict[str, str], name: str) -> str:
+        if name not in values:
+            return "-"
+        return f"`{values[name]}`".replace("|", "\\|") if values[name] else "*empty*"
+
+    lines = [
+        "## Contents of the presets ##",
+        "",
+        "The headers that each preset of `secure` sets; `-` means that the preset does not set the",
+        "header. A section for a header **replaces** the header of the preset as a whole: what you do not set in the",
+        "section gets the default of the section, as listed below, and not the value of the preset. Compare with this",
+        "page, and check the result for your file with `python -m secure_configurable -c config.toml`.",
+        "",
+        "| **Header** | " + " | ".join(f"**{preset.value}**" for preset in Preset) + " |",
+        "| --- |" + " --- |" * len(headers),
+    ]
+    lines += [f"| {name} | " + " | ".join(cell(values, name) for values in headers.values()) + " |" for name in names]
+    lines += ["", f"The {csp} of the presets, with one directive per line:", ""]
+    for preset, values in headers.items():
+        lines += [f"**{preset.value}**", "", "```text", values.get(csp, "(not set)").replace("; ", ";\n"), "```", ""]
+    return lines
 
 
 def render() -> str:
@@ -101,7 +135,8 @@ def render() -> str:
     hints = typing.get_type_hints(SecureConfigSection)
     all_fields = dataclasses.fields(SecureConfigSection)
     own_fields = [field for field in all_fields if _section_class(hints[field.name]) is None]
-    lines = ["## Secure ##", "", f"TOML table: `[{TABLE_NAME}]`", ""]
+    lines = _presets_lines()
+    lines += ["## Secure ##", "", f"TOML table: `[{TABLE_NAME}]`", ""]
     lines += _table(SecureConfigSection, own_fields) + [""]
     for field in all_fields:
         if (section := _section_class(hints[field.name])) is None:
