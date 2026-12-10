@@ -1,0 +1,23 @@
+[secure_config]
+preset = "strict"
+
+# An API that serves a page with documentation (Swagger UI), which loads scripts and styles from a CDN and has inline
+# scripts. 'unsafe-inline' weakens the policy; in production, you may want to switch the documentation off
+# (FastAPI(docs_url=None, redoc_url=None)) and drop it, and the CDN, from the policy.
+[secure_config.csp]
+default_src = ["'self'"]
+script_src = ["'self'", "https://cdn.jsdelivr.net", "'unsafe-inline'"]
+style_src = ["'self'", "https://cdn.jsdelivr.net", "'unsafe-inline'"]
+img_src = ["'self'", "data:", "https://fastapi.tiangolo.com"]
+object_src = ["'none'"]
+frame_ancestors = ["'none'"]
+base_uri = ["'none'"]
+
+# The strict preset prevents caching of everything, which is right for an API
+[secure_config.cache_control]
+no_store = true
+max_age = 0
+
+# The strict preset requires cross-origin resources to opt in, which breaks the CDN of the documentation page
+[secure_config.cross_origin_embedder_policy]
+enabled = false

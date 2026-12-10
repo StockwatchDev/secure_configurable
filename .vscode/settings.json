@@ -1,3 +1,6 @@
 {
-    "python.analysis.typeCheckingMode": "basic"
+    "python-envs.defaultEnvManager": "ms-python.python:poetry",
+    "python-envs.defaultPackageManager": "ms-python.python:poetry",
+    "python.testing.pytestEnabled": true,
+    "python.testing.pytestArgs": ["tests", "--import-mode", "importlib"]
 }
