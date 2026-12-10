@@ -3,6 +3,7 @@
 from importlib.metadata import version as get_installed_version
 from pathlib import Path
 
+import application_settings
 import pytest
 from application_settings import ConfigBase, dataclass
 from packaging.version import parse
@@ -110,7 +111,8 @@ def test_every_section_replaces_its_header_in_the_strict_preset() -> None:
         cache_control=CacheControlConfigSection(max_age=5, no_store=False),
     ).as_secure()
     strict = Secure.from_preset(Preset.STRICT)
-    # all replaced in place, but the strict preset has no Cross-Origin-Resource-Policy, so that one is added at the end`n    assert names(secure) == [*names(strict), "Cross-Origin-Resource-Policy"]
+    # all replaced in place, but the strict preset has no Cross-Origin-Resource-Policy, so that one is added at the end
+    assert names(secure) == [*names(strict), "Cross-Origin-Resource-Policy"]
     result = {line.split(": ", 1)[0]: line.split(": ", 1)[1] for line in lines(secure)}
     assert result["Content-Security-Policy"].startswith("default-src https://a.example.com;")
     assert result["Strict-Transport-Security"] == "max-age=1; includeSubDomains"
@@ -244,8 +246,8 @@ def test_as_secure_gives_a_new_object_each_time() -> None:
 )
 def test_typo_in_file_is_refused_in_strict_mode(tmp_path: Path) -> None:
     """A misspelled parameter would leave a header weaker than intended, so strict mode must refuse the file."""
-    # pylint: disable-next=import-outside-toplevel  # does not exist before 0.7, so the import cannot be at the top
-    from application_settings import UnknownParameterError
+    # does not exist before 0.7, so it cannot be imported by name at the top; TODO: do that when 0.7 is required
+    unknown_parameter_error = getattr(application_settings, "UnknownParameterError")
 
     config_file = tmp_path / "config.toml"
     config_file.write_text(
@@ -258,7 +260,7 @@ def test_typo_in_file_is_refused_in_strict_mode(tmp_path: Path) -> None:
 
         secure: SecureConfigSection = SecureConfigSection()
 
-    with pytest.raises(UnknownParameterError, match=r"secure\.hsts\.max_agee"):
+    with pytest.raises(unknown_parameter_error, match=r"secure\.hsts\.max_agee"):
         ExampleConfig.set_filepath(config_file, load=True)
 
 

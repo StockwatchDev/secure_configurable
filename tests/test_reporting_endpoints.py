@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
-from secure import DEFAULT_ALLOWED_HEADERS, Secure
+from secure import DEFAULT_ALLOWED_HEADERS, CustomHeader, Secure
 
 from secure_configurable.reporting_endpoints import HEADER_NAME, ReportingEndpointsConfigSection
 
@@ -71,7 +71,7 @@ def test_header_without_endpoints_is_refused() -> None:
 def test_secure_allowlist() -> None:
     """The default allowlist of secure refuses this header, so whoever applies that has to extend it."""
     header = ReportingEndpointsConfigSection(endpoints={"csp": "https://example.com/r"}).as_secure_header()
-    assert header is not None
+    assert isinstance(header, CustomHeader)
     assert str(Secure(custom=[header]).validate_and_normalize_headers()) == f'{NAME}: csp="https://example.com/r"'
     with pytest.raises(ValueError, match="not in allowlist"):
         Secure(custom=[header]).allowlist_headers()

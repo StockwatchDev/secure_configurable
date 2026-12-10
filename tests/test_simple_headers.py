@@ -1,5 +1,6 @@
 """Tests for the ConfigSections of the simple headers: the header that each one produces, and its validation."""
 
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -88,7 +89,7 @@ def test_policy_values(section: type[HeaderConfigSectionBase], parameters: dict[
         CrossOriginEmbedderPolicyConfigSection,
     ],
 )
-def test_unknown_policy_is_refused(section: type[HeaderConfigSectionBase]) -> None:
+def test_unknown_policy_is_refused(section: Callable[..., HeaderConfigSectionBase]) -> None:
     """secure itself would pass on any text, so a typo in the config file must fail when loading."""
     with pytest.raises(ValidationError):
         section(policy="no-such-policy")

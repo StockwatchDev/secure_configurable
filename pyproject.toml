@@ -164,9 +164,9 @@ commands =
 [testenv:py{311,312,313,314,315}-typing]
 skip_install = true
 commands_pre =
-    poetry install --with typing -v
+    poetry install --with typing,testing -v
 commands =
-    poetry run mypy ./src
+    poetry run mypy ./src ./tests ./helperscripts
 
 [testenv:docs]
 skip_install = true
@@ -178,9 +178,9 @@ commands =
 [testenv:style]
 skip_install = true
 commands_pre =
-    poetry install --with style -v
+    poetry install --with style,testing -v
 commands =
-    poetry run python -m black --check ./src
-    poetry run isort --check --diff ./src
-    poetry run pylint ./src
+    poetry run python -m black --check ./src ./tests ./helperscripts
+    poetry run isort --check --diff ./src ./tests ./helperscripts
+    poetry run pylint ./src ./tests ./helperscripts
 """

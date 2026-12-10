@@ -81,7 +81,7 @@ def test_all_other_directives_have_the_name_of_their_parameter() -> None:
         "style-src-elem",
         "worker-src",
     ]
-    parameters = {name.replace("-", "_"): ("'self'",) for name in names}
+    parameters: dict[str, Any] = {name.replace("-", "_"): ("'self'",) for name in names}
     value = emitted(CSPConfigSection(**parameters).as_secure_header()).removeprefix(f"{NAME}: ")
     assert set(value.split("; ")) >= {f"{name} 'self'" for name in names}
 

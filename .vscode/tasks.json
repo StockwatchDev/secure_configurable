@@ -36,13 +36,13 @@
         {
             "label": "pylint",
             "type": "shell",
-            "command": "poetry run pylint src",
+            "command": "poetry run pylint src tests helperscripts",
             "problemMatcher": []
         },
         {
             "label": "mypy",
             "type": "shell",
-            "command": "poetry run mypy src",
+            "command": "poetry run mypy src tests helperscripts",
             "problemMatcher": []
         },
         {
