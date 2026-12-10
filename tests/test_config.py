@@ -200,6 +200,7 @@ def test_custom_header_and_section_for_the_same_header_are_refused() -> None:
         {"X-Bad": "1\nSet-Cookie: a=b"},
         {"X-Bad": "1\x00"},
         {"X-Bad": "1\x7f"},
+        {"X-Bad": "\u65e5\u672c"},  # an ASGI server sends latin-1, so this would fail on every response
     ],
 )
 def test_invalid_custom_headers_are_refused(custom_headers: dict[str, str]) -> None:

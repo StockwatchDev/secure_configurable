@@ -52,7 +52,7 @@ def test_endpoints(endpoints: dict[str, str], expected: str) -> None:
         {"csp": "https://example.com/\\x"},
         {"csp": "https://example.com/a b"},
         {"csp": "https://example.com/\n"},
-        {"csp": "https://example.com/é"},
+        {"csp": "https://example.com/\u00e9"},
         {"csp": 'https://example.com/", other="https://evil.example'},
     ],
 )

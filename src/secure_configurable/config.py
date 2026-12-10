@@ -48,9 +48,13 @@ _HeaderName = Annotated[str, Field(pattern=r"^[A-Za-z0-9!#$%&'*+.^_`|~-]+$")]
 
 
 def _check_header_value(value: str) -> str:
-    """A header value may contain a tab, but no other control characters."""
+    """A header value may contain a tab, but no other control characters; ASGI servers send it as latin-1."""
     if any((ord(char) < 0x20 and char != "\t") or ord(char) == 0x7F for char in value):
         raise ValueError("a header value cannot contain control characters, such as line breaks")
+    try:
+        value.encode("latin-1")
+    except UnicodeEncodeError as error:
+        raise ValueError("a header value can only contain latin-1 characters") from error
     return value
 
 

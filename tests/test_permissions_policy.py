@@ -56,6 +56,7 @@ def test_features(features: dict[str, tuple[str, ...]], expected: str) -> None:
         {"camera": ("https://a.example.com, geolocation=*",)},
         {"camera": ('https://a.example.com"',)},
         {"camera": ("https://a b",)},
+        {"camera": ("https://\u65e5\u672c.example.com",)},
     ],
 )
 def test_invalid_features(features: dict[str, Any]) -> None:

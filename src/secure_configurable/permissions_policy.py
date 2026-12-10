@@ -30,7 +30,11 @@ KNOWN_FEATURES = frozenset(
 def _check_allowlist(feature: str, allowlist: tuple[str, ...]) -> None:
     """Refuse allowlist entries that secure would pass on in a form that browsers do not understand."""
     for entry in allowlist:
-        is_origin = entry.startswith(("http://", "https://")) and not any(char in " \t\r\n\"',;" for char in entry)
+        is_origin = (
+            entry.startswith(("http://", "https://"))
+            and entry.isascii()  # an international domain name has to be written in punycode
+            and not any(char in " \t\r\n\"',;" for char in entry)
+        )
         if entry not in _ALLOWLIST_KEYWORDS and not is_origin:
             raise ValueError(
                 f"{feature}: {entry!r} is not valid; use 'self', 'src', '*' or an origin like 'https://example.com'"

@@ -31,9 +31,14 @@ _KEYWORDS = frozenset(
 def _check_tokens(tokens: tuple[str, ...]) -> tuple[str, ...]:
     """Refuse values that would end the directive or the policy; secure only checks for ';' and whitespace."""
     for token in tokens:
-        # a comma separates policies in a header, so it would let one policy turn into two
-        if not token or any(char in ",;" or char.isspace() or not char.isprintable() for char in token):
-            raise ValueError(f"{token!r} is not a valid value: it is empty or contains whitespace, ',' or ';'")
+        # a comma separates policies in a header, so it would let one policy turn into two; non-ASCII characters cannot
+        # be sent in a header by all servers, and an international domain name has to be written in punycode anyway
+        if not token or any(
+            char in ",;" or char.isspace() or not char.isprintable() or not char.isascii() for char in token
+        ):
+            raise ValueError(
+                f"{token!r} is not a valid value: it is empty or contains whitespace, ',' or ';', or a non-ASCII character"
+            )
     return tokens
 
 

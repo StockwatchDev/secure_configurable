@@ -146,6 +146,8 @@ def test_only_valueless_directive_is_enough() -> None:
         "https://a.example.com, default-src *",  # would add a policy
         "a b",
         "a,b",  # secure does not refuse a comma, which separates policies
+        "\u65e5\u672c.example.com",  # not all servers can send this; punycode is the way
+        "caf\u00e9.example.com",
         "a;b",
         "a\nb",
         "",
