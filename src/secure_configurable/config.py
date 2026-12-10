@@ -127,8 +127,21 @@ class SecureConfigSection(ConfigSectionBase):  # pylint: disable=too-many-instan
                 raise ValueError(
                     f"csp.report_to refers to the group '{group}', which is not defined in reporting_endpoints"
                 )
+        self._check_custom_headers()
         # fail when loading the config instead of when it is applied
         self._warn_if_weaker(self.as_secure())
+
+    def _check_custom_headers(self) -> None:
+        """Header names are not case sensitive, so one name must not be there twice. A header that has a section in the
+        config is not set with custom_headers: it is unclear which one is meant, and one would silently win."""
+        custom_names = {name.lower() for name in self.custom_headers}
+        if len(custom_names) != len(self.custom_headers):
+            raise ValueError("custom_headers has a header name more than once, with names that differ in case")
+        for section in self._header_sections():
+            if section.header_name.lower() in custom_names:
+                raise ValueError(
+                    f"{section.header_name} is set in custom_headers and has a section; use only the section"
+                )
 
     def _warn_if_weaker(self, secure: Secure) -> None:
         """Log a warning for each header that is weaker than the same header of the preset. Removing a header with
@@ -167,14 +180,13 @@ class SecureConfigSection(ConfigSectionBase):  # pylint: disable=too-many-instan
         """Create the Secure object that sets the configured headers."""
         headers = list(Secure.from_preset(Preset(self.preset)).headers_list)
         for name, value in self.custom_headers.items():
-            # a header with the name of one of the sections is not replaced by that section, which is found below
             _replace_or_append(headers, CustomHeader(name, value), _has_name(name))
         for section in self._header_sections():
             _replace_or_append(headers, section.as_secure_header(), section.replaces)
 
         names = [header.header_name.lower() for header in headers]
         if duplicates := sorted({name for name in names if names.count(name) > 1}):
-            raise ValueError(f"header(s) set more than once, by a section and by custom_headers: {duplicates}")
+            raise ValueError(f"header(s) set more than once: {duplicates}")
         secure = Secure()
         secure.headers_list = headers
         return secure

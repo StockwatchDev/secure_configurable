@@ -186,8 +186,23 @@ def test_custom_header_replaces_header_of_preset_by_name() -> None:
 
 def test_custom_header_and_section_for_the_same_header_are_refused() -> None:
     """It is unclear which one is meant."""
-    with pytest.raises(ValueError, match="more than once"):
+    with pytest.raises(ValueError, match="Cache-Control is set in custom_headers and has a section"):
         SecureConfigSection(custom_headers={"cache-control": "no-cache"}, cache_control=CacheControlConfigSection())
+
+
+def test_custom_header_and_reporting_endpoints_section_are_refused() -> None:
+    """This section finds its header by name, so it used to replace the custom header without a message."""
+    endpoints = {"a": "https://a.example/r"}
+    for enabled in (True, False):
+        section = ReportingEndpointsConfigSection(enabled=enabled, endpoints=endpoints if enabled else {})
+        with pytest.raises(ValueError, match="Reporting-Endpoints is set in custom_headers and has a section"):
+            SecureConfigSection(reporting_endpoints=section, custom_headers={"reporting-endpoints": 'x="/r"'})
+
+
+def test_duplicate_custom_headers_that_differ_in_case_are_refused() -> None:
+    """Header names are not case sensitive."""
+    with pytest.raises(ValueError, match="more than once"):
+        SecureConfigSection(custom_headers={"X-One": "1", "x-one": "2"})
 
 
 @pytest.mark.parametrize(
