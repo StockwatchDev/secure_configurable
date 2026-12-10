@@ -69,5 +69,7 @@ print(json.dumps({{"status": start["status"], "headers": {{k.decode(): v.decode(
     assert response["status"] == 200
     assert headers["Cache-Control"] == "no-store, max-age=0"
     assert headers["X-Frame-Options"] == "DENY"  # from the strict preset
-    assert "https://cdn.jsdelivr.net" in headers["Content-Security-Policy"]
+    directives = {part.split()[0]: part.split()[1:] for part in headers["Content-Security-Policy"].split("; ")}
+    assert "https://cdn.jsdelivr.net" in directives["script-src"]  # an exact source, not a part of one
+    assert "https://cdn.jsdelivr.net" in directives["style-src"]
     assert "Cross-Origin-Embedder-Policy" not in headers
