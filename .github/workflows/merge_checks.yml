@@ -21,9 +21,12 @@ jobs:
         include:
           - python: '3.11'
             toxenv: 'minsecure'
-          - python: '3.12'
+          # the tools of these run on the Python version that is used for development
+          - python: '3.14'
             toxenv: 'style'
-          - python: '3.12'
+          - python: '3.14'
+            toxenv: 'security'
+          - python: '3.14'
             toxenv: 'docs'
     name: "${{ matrix.toxenv }} for python ${{ matrix.python }}"
 
@@ -49,7 +52,7 @@ jobs:
       - name: Install packages
         run: poetry install --no-interaction --no-root --only testrunner
 
-      # tox environments are named 'py312-testing' (no dot) and just 'style' and 'docs';
+      # tox environments are named 'py312-testing' (no dot) and just 'style', 'security' and 'docs';
       # for a name that does not exist, tox either fails or succeeds without running anything
       - name: Run tests
         env:
@@ -57,7 +60,7 @@ jobs:
           TOXENV: ${{ matrix.toxenv }}
         run: |
           case "$TOXENV" in
-            style|docs) env_name="$TOXENV" ;;
+            style|security|docs) env_name="$TOXENV" ;;
             *) env_name="py${PYTHON//./}-$TOXENV" ;;
           esac
           poetry run tox -e "$env_name"
