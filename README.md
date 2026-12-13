@@ -102,6 +102,11 @@ replace `config_filepath_from_cli(ExampleConfig, load=True)` by `ExampleConfig.s
 or, without a config class of your own, call `SecureStandaloneConfig.set_filepath("config.toml", load=True)` and use
 `SecureStandaloneConfig.get().secure_config.as_secure()` instead of `secure_from_cli()`.
 
+## Security ##
+
+To report a vulnerability, please read the
+[security policy](https://github.com/StockwatchDev/secure_configurable/blob/develop/SECURITY.md).
+
 ## License ##
 
 This project is licensed under the terms of the MIT license.
