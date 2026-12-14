@@ -10,6 +10,10 @@ on:
       - "develop"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# The actions are pinned by commit, because a tag can be moved to other code; Dependabot keeps them up to date.
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -32,15 +36,15 @@ jobs:
 
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup python ${{ matrix.python }}
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: ${{ matrix.python }}
 
       - name: Install poetry
-        uses: snok/install-poetry@v1
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
         with:
           version: 2.5.1
           virtualenvs-create: true
@@ -67,7 +71,7 @@ jobs:
 
       - name: Report coverage
         if: matrix.toxenv == 'testing'
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: ./coverage.xml
           flags: unittests
