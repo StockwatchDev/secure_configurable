@@ -93,6 +93,15 @@ def test_python_m(tmp_path: Path) -> None:
     assert "Strict-Transport-Security: max-age=600; includeSubDomains" in result.stdout.splitlines()
 
 
+def test_python_m_shows_warnings_of_application_settings(tmp_path: Path) -> None:
+    """A file that cannot be read gives default headers, so the command has to say why."""
+    path = tmp_path / "c.ini"
+    path.write_text("", encoding="utf-8")
+    command = [sys.executable, "-m", "secure_configurable", "-c", str(path)]
+    result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=60)
+    assert "Unknown file format" in result.stderr
+
+
 def test_python_m_with_invalid_config(tmp_path: Path) -> None:
     """The exit code says that it failed, and the message is the only thing on stderr."""
     text = "[secure_config.hsts]\nmax_age = -1\n"

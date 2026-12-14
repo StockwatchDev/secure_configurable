@@ -1,5 +1,6 @@
 """Module that defines a Config for an application that uses secure-configurable and no other application settings"""
 
+import logging
 from argparse import ArgumentParser
 
 from application_settings import ConfigBase, attributes_doc, config_filepath_from_cli, dataclass
@@ -41,6 +42,8 @@ def _secure_from_cli(add_help: bool) -> Secure:
 
 def print_headers_from_cli() -> None:
     """Print the headers that the config file that is passed on the command line with '-c' makes secure set."""
+    # application_settings has a NullHandler, so without this its warnings are lost
+    logging.basicConfig(format="%(levelname)s: %(message)s")
     try:
         secure = _secure_from_cli(add_help=True)
     # a message is more useful here than a traceback; ValueError includes pydantic's ValidationError
