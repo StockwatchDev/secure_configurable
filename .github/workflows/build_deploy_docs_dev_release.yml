@@ -89,7 +89,8 @@ jobs:
           rm -rf "$FOLDERNAME"
           mv site "$FOLDERNAME"
           git add "$FOLDERNAME"/
-          git commit -m "add/update docs for $FOLDERNAME"
+          # git commit fails if there is nothing to commit, as when the docs did not change
+          git diff --cached --quiet || git commit -m "add/update docs for $FOLDERNAME"
 
       - name: Redirect stable to new release
         run: |
@@ -97,7 +98,7 @@ jobs:
           rm -rf stable
           ln -s $FOLDERNAME stable
           git add stable
-          git commit -m "redirect stable to new version $FOLDERNAME"
+          git diff --cached --quiet || git commit -m "redirect stable to new version $FOLDERNAME"
         if: github.event_name == 'release'
 
       # the checkout step has left the credentials of the token in the git config
