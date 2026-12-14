@@ -31,7 +31,7 @@ Repository = "https://github.com/StockwatchDev/secure_configurable"
 [dependency-groups]
 testing = ["pytest>=7.0", "pytest-cov>=4.0.0", "packaging>=22", "fastapi>=0.115", "uvicorn>=0.30"]
 dev = ["fastapi>=0.115", "uvicorn>=0.30"]
-testrunner = ["tox>=4.4.7"]
+testrunner = ["tox>=4.68"]
 style = ["check-dependencies>=1.7.0", "black>=23.1.0", "isort>=5.12.0", "pylint>=3.0"]
 typing = ["mypy>=1.1.1,<3.0.0"]
 security = ["bandit>=1.7", "pip-audit>=2.7"]
@@ -133,71 +133,111 @@ warn_unused_ignores = true
 line-length = 119
 
 [tool.tox]
-legacy_tox_ini = """
-# Tox configuration file
-# Read more under https://tox.readthedocs.org/
-[tox]
-isolated_build = true
+# env_base with factors needs a recent tox
+requires = ["tox>=4.68"]
+env_list = [
+  { product = [["testing", "typing"], ["py311", "py312", "py313", "py314", "py315"]] },
+  "mindeps",
+  "style",
+  "security",
+  "docs",
+]
 
-envlist =
-    py{311,312,313,314,315}-testing
-    py{311,312,313,314,315}-typing
-    py311-mindeps
-    style
-    security
-    docs
+[tool.tox.env_run_base]
+allowlist_externals = ["poetry"]
 
-[testenv]
-allowlist_externals = poetry
+[tool.tox.env_base.testing]
+description = "Run tests under {base_python}"
+factors = [["py311", "py312", "py313", "py314", "py315"]]
+commands_pre = [["poetry", "install", "--no-root", "--with", "testing", "--verbose"]]
+commands = [
+  [
+    "poetry",
+    "run",
+    "python",
+    "-m",
+    "pytest",
+    "--cov-report",
+    "xml:coverage.xml",
+    "--cov-report",
+    "term-missing",
+    "--cov=secure_configurable",
+    "tests/",
+    "--import-mode",
+    "importlib",
+  ],
+]
+
+[tool.tox.env_base.typing]
+description = "Run type checking under {base_python}"
+factors = [["py311", "py312", "py313", "py314", "py315"]]
+skip_install = true
+commands_pre = [["poetry", "install", "--with", "typing", "--with", "testing", "--verbose"]]
+commands = [["poetry", "run", "mypy", "./src", "./tests", "./helperscripts"]]
 
 # tests against the oldest secure and pydantic that the dependencies allow; keep these versions in line with the
 # minimum in [project] dependencies (application-settings 0.6.0 is the oldest there is, so the latest one is that)
-[testenv:py311-mindeps]
-commands_pre =
-    poetry install --no-root --with testing -v
-    poetry run python -m pip install secure==2.0.1 pydantic==2.7.*
-commands =
-    poetry run python -c "from importlib.metadata import version; assert version('secure') == '2.0.1' and version('pydantic').startswith('2.7.')"
-    poetry run python -m pytest tests/ --import-mode importlib
+[tool.tox.env.mindeps]
+description = "Run tests with the oldest secure and pydantic that the dependencies allow"
+base_python = ["python3.11"]
+commands_pre = [
+  ["poetry", "install", "--no-root", "--with", "testing", "--verbose"],
+  ["poetry", "run", "python", "-m", "pip", "install", "secure==2.0.1", "pydantic==2.7.*"],
+]
+commands = [
+  [
+    "poetry",
+    "run",
+    "python",
+    "-c",
+    "from importlib.metadata import version; assert version('secure') == '2.0.1' and version('pydantic').startswith('2.7.')",
+  ],
+  ["poetry", "run", "python", "-m", "pytest", "tests/", "--import-mode", "importlib"],
+]
 
-[testenv:py{311,312,313,314,315}-testing]
-commands_pre =
-    poetry install --no-root --with testing -v
-commands =
-    poetry run python -m pytest --cov-report xml:coverage.xml --cov-report term-missing --cov=secure_configurable tests/ --import-mode importlib
-
-[testenv:py{311,312,313,314,315}-typing]
+[tool.tox.env.style]
+description = "Run style checking on code base"
 skip_install = true
-commands_pre =
-    poetry install --with typing,testing -v
-commands =
-    poetry run mypy ./src ./tests ./helperscripts
+commands_pre = [["poetry", "install", "--with", "style", "--with", "testing", "--verbose"]]
+commands = [
+  ["poetry", "run", "check-dependencies", "./src"],
+  ["poetry", "run", "python", "-m", "black", "--check", "./src", "./tests", "./helperscripts"],
+  ["poetry", "run", "isort", "--check", "--diff", "./src", "./tests", "./helperscripts"],
+  ["poetry", "run", "pylint", "./src", "./tests", "./helperscripts"],
+]
 
 # bandit looks for insecure code patterns; pip-audit looks for known vulnerabilities in the locked runtime dependencies,
 # which are exported first because pip-audit cannot read poetry.lock
-[testenv:security]
+[tool.tox.env.security]
+description = "Run security scanning on code base"
 skip_install = true
-commands_pre =
-    poetry install --with security -v
-commands =
-    poetry run bandit -r ./src
-    poetry export --only main --without-hashes --format requirements.txt --output {env_tmp_dir}/requirements-audit.txt
-    poetry run pip-audit --disable-pip --no-deps --requirement {env_tmp_dir}/requirements-audit.txt
+commands_pre = [["poetry", "install", "--with", "security", "--verbose"]]
+commands = [
+  ["poetry", "run", "bandit", "-r", "./src"],
+  [
+    "poetry",
+    "export",
+    "--only",
+    "main",
+    "--without-hashes",
+    "--format",
+    "requirements.txt",
+    "--output",
+    "{env_tmp_dir}/requirements-audit.txt",
+  ],
+  [
+    "poetry",
+    "run",
+    "pip-audit",
+    "--disable-pip",
+    "--no-deps",
+    "--requirement",
+    "{env_tmp_dir}/requirements-audit.txt",
+  ],
+]
 
-[testenv:docs]
+[tool.tox.env.docs]
+description = "Build the documentation"
 skip_install = true
-commands_pre =
-    poetry install --with docs -v
-commands =
-    poetry run zensical build --clean --strict
-
-[testenv:style]
-skip_install = true
-commands_pre =
-    poetry install --with style,testing -v
-commands =
-    poetry run check-dependencies ./src
-    poetry run python -m black --check ./src ./tests ./helperscripts
-    poetry run isort --check --diff ./src ./tests ./helperscripts
-    poetry run pylint ./src ./tests ./helperscripts
-"""
+commands_pre = [["poetry", "install", "--with", "docs", "--verbose"]]
+commands = [["poetry", "run", "zensical", "build", "--clean", "--strict"]]
