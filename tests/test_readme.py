@@ -1,19 +1,46 @@
-"""Tests that run the code in the README, so that it keeps working."""
+"""Tests that run the code in the README and load its config file and that of the docs, so that they keep working."""
 
 import json
 import re
 import subprocess
 import sys
+import tomllib
+from inspect import signature
 from pathlib import Path
+from typing import get_args, get_type_hints
 
 import pytest
 
-README = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+from secure_configurable import SecureConfigSection
+
+ROOT = Path(__file__).parent.parent
+README = ROOT / "README.md"
+# not in the source distribution
+USAGE_PAGE = ROOT / "docs" / "docs" / "2-Basic_usage.md"
 
 
-def code_blocks(language: str) -> list[str]:
-    """The fenced code blocks of the README in this language."""
-    return re.findall(rf"```{language}\n(.*?)```", README, re.DOTALL)
+def code_blocks(language: str, page: Path = README) -> list[str]:
+    """The fenced code blocks of a Markdown page in this language; none if the page is not there."""
+    text = page.read_text(encoding="utf-8") if page.is_file() else ""
+    return re.findall(rf"```{language}\n(.*?)```", text, re.DOTALL)
+
+
+USAGE_CONFIGS = code_blocks("toml", USAGE_PAGE)
+
+
+def unknown_options(config: str) -> list[str]:
+    """The options of a config file that the sections do not have, which loading it silently ignores."""
+    # shortcut: needed while application_settings ignores unknown keys (0.6); re-check when 0.7 is the floor
+    tables = tomllib.loads(config)
+    unknown = [table for table in tables if table != "secure_config"]
+    hints = get_type_hints(SecureConfigSection)
+    for name, value in tables.get("secure_config", {}).items():
+        if name not in signature(SecureConfigSection).parameters:
+            unknown.append(name)
+        # a section is typed as 'TheSection | None'; other tables, such as custom_headers, have free names
+        elif section := next((arg for arg in get_args(hints[name]) if hasattr(arg, "__dataclass_fields__")), None):
+            unknown += [f"{name}.{option}" for option in value if option not in signature(section).parameters]
+    return unknown
 
 
 # What is added to a snippet: a route, and a request to the app. No server: the ASGI app is called.
@@ -72,3 +99,32 @@ def test_snippet_sets_the_headers_of_the_config_in_the_readme(snippet: str, tmp_
     assert "style-src" not in headers["content-security-policy"]  # left out by the section
     assert headers["referrer-policy"] == "strict-origin-when-cross-origin"  # from the preset
     assert "permissions-policy" not in headers  # removed by the section
+
+
+@pytest.mark.skipif(not USAGE_PAGE.is_file(), reason="the docs are not in this tree")
+def test_usage_page_has_the_config() -> None:
+    """So that the test below does not pass by finding nothing."""
+    assert len(USAGE_CONFIGS) == 1
+
+
+@pytest.mark.parametrize("config", code_blocks("toml") + USAGE_CONFIGS)
+def test_every_config_is_valid(config: str, tmp_path: Path) -> None:
+    """Each config file of the README and the usage page has existing options only and can be shown."""
+    assert not unknown_options(config)
+    (tmp_path / "config.toml").write_text(config, encoding="utf-8")
+    command = [sys.executable, "-m", "secure_configurable", "-c", "config.toml"]
+    result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=60, cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+
+
+def test_unknown_options_are_found() -> None:
+    """The check above finds misspelled names at each level, and leaves free names alone."""
+    config = """
+[secure_confg]
+[secure_config]
+presett = "basic"
+custom_headers = { "X-Free-Name" = "1" }
+[secure_config.hsts]
+max_agee = 1
+"""
+    assert unknown_options(config) == ["secure_confg", "presett", "hsts.max_agee"]
