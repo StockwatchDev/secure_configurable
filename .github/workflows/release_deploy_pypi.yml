@@ -33,6 +33,17 @@ jobs:
       - name: Check lockfile
         run: poetry check --lock
 
+      # PyPI never accepts a version twice, so do not upload another one than the release is named after
+      - name: Check that the version is that of the release
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(poetry version --short)"
+          if [ "$version" != "${RELEASE_TAG#v}" ]; then
+            echo "The release is tagged '$RELEASE_TAG', but the version in pyproject.toml is '$version'" >&2
+            exit 1
+          fi
+
       - name: Build dist
         run: poetry build
 
