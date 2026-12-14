@@ -71,6 +71,20 @@ def test_config_file_that_is_asked_for_must_exist(monkeypatch: pytest.MonkeyPatc
         print_headers_from_cli()
 
 
+def test_help_is_left_to_the_application(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """--help is for the parser of the application that calls secure_from_cli()."""
+    monkeypatch.setattr(sys, "argv", ["x", "--help", "-c", write_config(tmp_path, CONFIG.format(max_age=600))])
+    assert secure_from_cli().headers["Strict-Transport-Security"] == "max-age=600; includeSubDomains"
+
+
+def test_python_m_help() -> None:
+    """The command of this package does have its own help."""
+    command = [sys.executable, "-m", "secure_configurable", "--help"]
+    result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert "Show the security headers of a config file" in result.stdout
+
+
 def test_python_m(tmp_path: Path) -> None:
     """'python -m secure_configurable -c <file>' prints the headers."""
     command = [sys.executable, "-m", "secure_configurable", "-c", write_config(tmp_path, CONFIG.format(max_age=600))]

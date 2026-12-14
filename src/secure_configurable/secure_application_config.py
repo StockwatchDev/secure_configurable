@@ -20,10 +20,15 @@ class SecureStandaloneConfig(ConfigBase):
 def secure_from_cli() -> Secure:
     """Create the Secure object for the config file that is passed on the command line with '-c'.
     Without '-c', the default config is used, which gives the headers of the 'balanced' preset."""
+    # no --help: that is for the parser of the application that calls this
+    return _secure_from_cli(add_help=False)
+
+
+def _secure_from_cli(add_help: bool) -> Secure:
     # a parser of our own: the default one of application_settings is shared, so '-c' can be added to it only once
     config_filepath_from_cli(
         SecureStandaloneConfig,
-        parser=ArgumentParser(description="Show the security headers of a config file"),
+        parser=ArgumentParser(description="Show the security headers of a config file", add_help=add_help),
         load=True,
     )
     filepath = SecureStandaloneConfig.filepath()
@@ -37,7 +42,7 @@ def secure_from_cli() -> Secure:
 def print_headers_from_cli() -> None:
     """Print the headers that the config file that is passed on the command line with '-c' makes secure set."""
     try:
-        secure = secure_from_cli()
+        secure = _secure_from_cli(add_help=True)
     # a message is more useful here than a traceback; ValueError includes pydantic's ValidationError
     except (ValueError, OSError) as error:
         raise SystemExit(f"invalid configuration: {error}") from error
