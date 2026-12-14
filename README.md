@@ -1,4 +1,4 @@
-# secure_configurable - version develop (to become 0.1.0) #
+# secure_configurable #
 
 [![pypi](https://img.shields.io/pypi/v/secure_configurable.svg)](https://pypi.python.org/pypi/secure_configurable)
 [![versions](https://img.shields.io/pypi/pyversions/secure_configurable.svg)](https://github.com/StockwatchDev/secure_configurable)
