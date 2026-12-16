@@ -1,0 +1,37 @@
+# Refuse unknown parameters, so that a misspelled name cannot silently leave a header weaker than intended.
+# Needs application-settings 0.7 or newer; older versions ignore unknown parameters without a message.
+# [application_config]
+# strict_mode = true
+
+[my_app]
+name = "example"
+
+[secure_config]
+preset = "balanced"
+
+# The content security policy replaces that of the preset. What you do not set keeps the default of the section,
+# which is the default policy of secure; an empty list leaves a directive out.
+[secure_config.csp]
+img_src = ["'self'", "data:"]
+script_src = ["'self'", "https://cdn.example.com"]
+style_src = []
+report_to = "csp-group" # the group has to be defined in reporting_endpoints
+
+# Defines the groups that browsers send reports to, for example those of the content security policy.
+[secure_config.reporting_endpoints.endpoints]
+csp-group = "https://example.com/csp-reports"
+
+# Allow the camera only for the page itself and fullscreen for the page and one other origin; microphone
+# and geolocation, which are in the default, are not mentioned and hence not restricted by this header.
+[secure_config.permissions_policy.features]
+camera = ["self"]
+fullscreen = ["self", "https://video.example.com"]
+
+[secure_config.cache_control]
+no_store = false
+max_age = 300
+public = true
+
+# Headers that secure-configurable has no section for
+[secure_config.custom_headers]
+Cross-Origin-Opener-Policy-Report-Only = 'same-origin; report-to="csp-group"'

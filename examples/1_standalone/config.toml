@@ -1,0 +1,17 @@
+# The headers start as those of the preset: 'basic', 'balanced' (default) or 'strict'.
+# Headers that are not mentioned below stay as they are in the preset.
+[secure_config]
+preset = "balanced"
+
+# A section replaces the header of the preset as a whole, with the defaults of the section.
+[secure_config.hsts]
+max_age = 63072000 # 2 years
+include_subdomains = true
+preload = true
+
+[secure_config.referrer_policy]
+policy = "no-referrer"
+
+# A section with 'enabled = false' removes the header.
+[secure_config.permissions_policy]
+enabled = false

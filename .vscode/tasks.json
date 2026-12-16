@@ -1,161 +1,67 @@
 {
-    // See https://go.microsoft.com/fwlink/?LinkId=733558
-    // for the documentation about the tasks.json format
     "version": "2.0.0",
+    "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "shared",
+        "showReuseMessage": true,
+        "clear": true
+    },
     "tasks": [
         {
-            "label": "install dev env",
+            "label": "pytest",
             "type": "shell",
-            "command": "poetry lock --no-update && poetry install --with typing,style,testrunner,testing,docs",
-            "problemMatcher": [],
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": true
-            },
-        },
-        {
-            "label": "static type checking (package)",
-            "type": "shell",
-            "command": "poetry run mypy src tests examples",
-            "problemMatcher": [],
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": true
-            },
-        },
-        {
-            "label": "static type checking 3.10 (package)",
-            "type": "shell",
-            "command": "poetry run mypy --python-version 3.10 src tests examples",
-            "problemMatcher": [],
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": true
-            },
-        },
-        {
-            "label": "static type checking 3.9 (package)",
-            "type": "shell",
-            "command": "poetry run mypy --python-version 3.9 src tests examples",
-            "problemMatcher": [],
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": true
-            },
-        },
-        {
-            "label": "black (formatting; package)",
-            "type": "shell",
-            "command": "poetry run black src tests examples",
-            "problemMatcher": [],
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": true
-            },
+            "command": "poetry run python -m pytest tests --import-mode importlib --cov=secure_configurable --cov-report term-missing",
+            "problemMatcher": []
         },
         {
             "label": "test (tox)",
             "type": "shell",
             "command": "poetry run tox",
-            "problemMatcher": [],
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": true
-            },
+            "problemMatcher": []
         },
         {
-            "label": "serve docs locally",
+            "label": "black (formatting)",
             "type": "shell",
-            "command": "poetry run mkdocs serve -f ./docs/mkdocs.yml",
-            "problemMatcher": [],
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": true
-            },
+            "command": "poetry run black src tests examples",
+            "problemMatcher": []
         },
         {
-            "label": "build docs",
+            "label": "isort (import order)",
             "type": "shell",
-            "command": "poetry run mkdocs build -f ./docs/mkdocs.yml -d ../site",
-            "problemMatcher": [],
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": true
-            },
+            "command": "poetry run isort src tests examples",
+            "problemMatcher": []
         },
         {
             "label": "pylint",
             "type": "shell",
-            "command": "poetry run pylint --recursive=y ./src ./tests ./examples",
-            "problemMatcher": [],
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": true
-            },
+            "command": "poetry run pylint src tests helperscripts",
+            "problemMatcher": []
         },
         {
-            "label": "isort",
+            "label": "mypy",
             "type": "shell",
-            "command": "poetry run isort src tests examples",
-            "problemMatcher": [],
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": true
-            },
+            "command": "poetry run mypy src tests helperscripts",
+            "problemMatcher": []
         },
         {
-            "label": "update dev environment",
+            "label": "generate options page of the docs",
             "type": "shell",
-            "command": "poetry update --with typing,style,testrunner,testing,docs",
-            "problemMatcher": [],
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared",
-                "showReuseMessage": true,
-                "clear": true
-            },
+            "command": "poetry run python helperscripts/generate_configuration_page.py",
+            "problemMatcher": []
         },
+        {
+            "label": "serve docs locally",
+            "type": "shell",
+            "command": "poetry run zensical serve",
+            "problemMatcher": []
+        },
+        {
+            "label": "build docs",
+            "type": "shell",
+            "command": "poetry run zensical build --clean --strict",
+            "problemMatcher": []
+        }
     ]
 }
