@@ -22,7 +22,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 # secure 2.x has a different API than 1.x; 2.0.0 has been yanked
-dependencies = ["application-settings>=0.6.0", "pydantic>=2.7", "secure>=2.0.1,<3"]
+dependencies = ["application-settings>=0.7.0", "pydantic>=2.7", "secure>=2.0.1,<3"]
 
 [project.urls]
 Homepage = "https://github.com/StockwatchDev/secure_configurable"

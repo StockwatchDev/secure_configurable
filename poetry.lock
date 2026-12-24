@@ -45,20 +45,21 @@ trio = ["trio (>=0.32.0)"]
 
 [[package]]
 name = "application-settings"
-version = "0.6.0"
-description = "For providing a python application with configuration and/or settings"
+version = "0.7.0"
+description = "Typed parameters for your application or library, loaded from a file you can read"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "application_settings-0.6.0-py3-none-any.whl", hash = "sha256:82845774d5507e8b00cd5ec8d2621c2aa8c7bbcc5d3a40c82a61e1ea80601a10"},
-    {file = "application_settings-0.6.0.tar.gz", hash = "sha256:b368548f9249f2ac356096be62a639baf144e9ca7cb669885f49c09cf7e762a0"},
+    {file = "application_settings-0.7.0-py3-none-any.whl", hash = "sha256:15ca972cb13f6fc3874a4947634fad2d0e8fb5a6ceb5616492c21cd98f973d53"},
+    {file = "application_settings-0.7.0.tar.gz", hash = "sha256:dceddd64c5298766d6f6fc6a6d603f24f4acf5a2d8fcd8e21f7d138071aae266"},
 ]
 
 [package.dependencies]
 attributes-doc = ">=0.3.0"
 pathvalidate = ">=2.5"
-pydantic = ">=2.7"
+pydantic = ">=2.12"
+pydantic-core = ">=2.41.1"
 python-dotenv = ">=1.0"
 tomlkit = ">=0.12"
 
@@ -2730,4 +2731,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<4.0"
-content-hash = "e66b001643aae095ec13a34170c763fa77dc317d302dee9016395b3cb82d7fdd"
+content-hash = "5a2b62b264b69c888b4fbf8317074f902620490d61e2d65aa4dfde48e88b4e03"
