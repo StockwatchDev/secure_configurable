@@ -129,10 +129,10 @@ or, without a config class of your own, call `SecureStandaloneConfig.set_filepat
 ### Misspelled parameters ###
 
 If you misspell a parameter in the config file, for instance `max_agee` instead of `max_age`, then you get the default
-of the parameter, which for a security header may be weaker than what you intended. With `application_settings` 0.7 or
-newer, such a parameter is logged as a warning, and refused if you set `strict_mode = true` in the table
-`[application_config]`; we recommend doing that. Versions of `application_settings` before 0.7 ignore it without a
-message.
+of the parameter, which for a security header may be weaker than what you intended. Such a parameter is logged as a
+warning, and refused if you set `strict_mode = true` in the table `[application_config]`; we recommend doing that.
+Strict mode also logs a warning for every parameter that you leave out, so look for the
+[warnings about weaker headers](#warning-about-weaker-headers) among those.
 
 ### Warning about weaker headers ###
 
