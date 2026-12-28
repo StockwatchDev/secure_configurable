@@ -4,14 +4,9 @@ import json
 import re
 import subprocess
 import sys
-import tomllib
-from inspect import signature
 from pathlib import Path
-from typing import get_args, get_type_hints
 
 import pytest
-
-from secure_configurable import SecureConfigSection
 
 ROOT = Path(__file__).parent.parent
 README = ROOT / "README.md"
@@ -28,19 +23,12 @@ def code_blocks(language: str, page: Path = README) -> list[str]:
 USAGE_CONFIGS = code_blocks("toml", USAGE_PAGE)
 
 
-def unknown_options(config: str) -> list[str]:
-    """The options of a config file that the sections do not have, which loading it silently ignores."""
-    # shortcut: needed while application_settings ignores unknown keys (0.6); re-check when 0.7 is the floor
-    tables = tomllib.loads(config)
-    unknown = [table for table in tables if table != "secure_config"]
-    hints = get_type_hints(SecureConfigSection)
-    for name, value in tables.get("secure_config", {}).items():
-        if name not in signature(SecureConfigSection).parameters:
-            unknown.append(name)
-        # a section is typed as 'TheSection | None'; other tables, such as custom_headers, have free names
-        elif section := next((arg for arg in get_args(hints[name]) if hasattr(arg, "__dataclass_fields__")), None):
-            unknown += [f"{name}.{option}" for option in value if option not in signature(section).parameters]
-    return unknown
+def show_strictly(config: str, folder: Path) -> subprocess.CompletedProcess[str]:
+    """Show the headers of a config file in strict mode, which refuses parameters that do not exist."""
+    text = f"[application_config]\nstrict_mode = true\n{config}"
+    (folder / "config.toml").write_text(text, encoding="utf-8")
+    command = [sys.executable, "-m", "secure_configurable", "-c", "config.toml"]
+    return subprocess.run(command, capture_output=True, text=True, check=False, timeout=60, cwd=folder)
 
 
 # What is added to a snippet: a route, and a request to the app. No server: the ASGI app is called.
@@ -110,21 +98,12 @@ def test_usage_page_has_the_config() -> None:
 @pytest.mark.parametrize("config", code_blocks("toml") + USAGE_CONFIGS)
 def test_every_config_is_valid(config: str, tmp_path: Path) -> None:
     """Each config file of the README and the usage page has existing options only and can be shown."""
-    assert not unknown_options(config)
-    (tmp_path / "config.toml").write_text(config, encoding="utf-8")
-    command = [sys.executable, "-m", "secure_configurable", "-c", "config.toml"]
-    result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=60, cwd=tmp_path)
+    result = show_strictly(config, tmp_path)
     assert result.returncode == 0, result.stderr
 
 
-def test_unknown_options_are_found() -> None:
-    """The check above finds misspelled names at each level, and leaves free names alone."""
-    config = """
-[secure_confg]
-[secure_config]
-presett = "basic"
-custom_headers = { "X-Free-Name" = "1" }
-[secure_config.hsts]
-max_agee = 1
-"""
-    assert unknown_options(config) == ["secure_confg", "presett", "hsts.max_agee"]
+def test_unknown_options_are_refused(tmp_path: Path) -> None:
+    """So that the test above does not pass because strict mode is off."""
+    result = show_strictly("[secure_config.hsts]\nmax_agee = 1\n", tmp_path)
+    assert result.returncode == 1
+    assert "secure_config.hsts.max_agee" in result.stderr
