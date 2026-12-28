@@ -43,6 +43,7 @@ def test_not_weaker(name: str, old: str, new: str) -> None:
     ("name", "old", "new", "reason"),
     [
         ("X-Frame-Options", "DENY", "SAMEORIGIN", "'SAMEORIGIN' instead of 'DENY'"),
+        ("Cross-Origin-Opener-Policy", "same-origin", "noopener-allow-popups", "instead of 'same-origin'"),
         ("Referrer-Policy", "no-referrer", "unsafe-url", "'unsafe-url' instead of 'no-referrer'"),
         ("Cross-Origin-Resource-Policy", "same-origin", "cross-origin", "'cross-origin' instead of 'same-origin'"),
         ("Strict-Transport-Security", "max-age=200", "max-age=100", "max-age is 100 instead of 200"),

@@ -114,7 +114,9 @@ def _csp(old: str, new: str) -> list[str]:
 _CHECKS: dict[str, _Check] = {
     "content-security-policy": _csp,
     "cross-origin-embedder-policy": _ranked(("require-corp", "credentialless", "unsafe-none")),
-    "cross-origin-opener-policy": _ranked(("same-origin", "same-origin-allow-popups", "unsafe-none")),
+    "cross-origin-opener-policy": _ranked(
+        ("same-origin", "noopener-allow-popups", "same-origin-allow-popups", "unsafe-none")
+    ),
     "cross-origin-resource-policy": _ranked(("same-origin", "same-site", "cross-origin")),
     "permissions-policy": _permissions_policy,
     "referrer-policy": _ranked(
