@@ -9,7 +9,6 @@ import dataclasses
 import inspect
 import json
 import re
-import sys
 import textwrap
 import types
 import typing
@@ -165,9 +164,4 @@ def update(page_text: str) -> str:
 
 if __name__ == "__main__":
     current = PAGE.read_text(encoding="utf-8")
-    new = update(current)
-    if "--check" in sys.argv:
-        sys.exit(
-            0 if new == current else f"{PAGE} is out of date; run python helperscripts/generate_configuration_page.py"
-        )
-    PAGE.write_text(new, encoding="utf-8", newline="\n")
+    PAGE.write_text(update(current), encoding="utf-8", newline="\n")

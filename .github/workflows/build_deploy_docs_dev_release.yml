@@ -99,7 +99,8 @@ jobs:
           ln -s $FOLDERNAME stable
           git add stable
           git diff --cached --quiet || git commit -m "redirect stable to new version $FOLDERNAME"
-        if: github.event_name == 'release'
+        # a pre-release gets its own docs folder, but is not what 'stable' should show
+        if: github.event_name == 'release' && !github.event.release.prerelease
 
       # the checkout step has left the credentials of the token in the git config
       - name: Push changes

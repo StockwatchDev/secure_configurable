@@ -1,7 +1,7 @@
 # Refuse unknown parameters, so that a misspelled name cannot silently leave a header weaker than intended.
-# Needs application-settings 0.7 or newer; older versions ignore unknown parameters without a message.
-# [application_config]
-# strict_mode = true
+# Strict mode also logs a warning for every parameter that is left out.
+[application_config]
+strict_mode = true
 
 [my_app]
 name = "example"
