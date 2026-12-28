@@ -104,6 +104,6 @@ def test_every_config_is_valid(config: str, tmp_path: Path) -> None:
 
 def test_unknown_options_are_refused(tmp_path: Path) -> None:
     """So that the test above does not pass because strict mode is off."""
-    result = show_strictly("[secure_config.hsts]\nmax_agee = 1\n", tmp_path)
+    result = show_strictly("[unrelated]\n", tmp_path)
     assert result.returncode == 1
-    assert "secure_config.hsts.max_agee" in result.stderr
+    assert "unrelated" in result.stderr

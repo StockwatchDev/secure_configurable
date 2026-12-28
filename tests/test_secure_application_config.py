@@ -90,6 +90,31 @@ def test_shortened_option_of_the_application_is_left_alone(monkeypatch: pytest.M
     assert secure_from_cli().headers["Strict-Transport-Security"] == "max-age=600; includeSubDomains"
 
 
+@pytest.mark.parametrize(
+    ("text", "unknown"),
+    [
+        ("[secure_config]\npresett = 'basic'\n", "secure_config.presett"),
+        ("[secure_config.hsts]\nmax_agee = 1\n", "secure_config.hsts.max_agee"),
+        ("[secure_confg]\npreset = 'basic'\n", "secure_confg"),
+    ],
+)
+def test_print_headers_refuses_misspelled_names(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, text: str, unknown: str
+) -> None:
+    """The command is used to check a file, so it must not succeed if a setting is not read."""
+    monkeypatch.setattr(sys, "argv", ["x", "-c", write_config(tmp_path, text)])
+    with pytest.raises(SystemExit, match=rf"invalid configuration: unknown parameter\(s\): {unknown}$"):
+        print_headers_from_cli()
+    secure_from_cli()  # an application only gets the warning
+
+
+def test_print_headers_allows_tables_of_the_application(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The config file of an application has more than the table of this package."""
+    text = "[my_app]\nname = 'x'\n[server_config]\nport = 1\n" + CONFIG.format(max_age=600)
+    monkeypatch.setattr(sys, "argv", ["x", "-c", write_config(tmp_path, text)])
+    print_headers_from_cli()
+
+
 def test_help_is_left_to_the_application(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """--help is for the parser of the application that calls secure_from_cli()."""
     monkeypatch.setattr(sys, "argv", ["x", "--help", "-c", write_config(tmp_path, CONFIG.format(max_age=600))])

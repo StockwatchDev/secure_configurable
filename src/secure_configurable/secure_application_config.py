@@ -2,6 +2,7 @@
 
 import logging
 from argparse import ArgumentParser
+from difflib import get_close_matches
 
 from application_settings import ConfigBase, attributes_doc, config_filepath_from_cli, dataclass
 from secure import Secure
@@ -45,13 +46,38 @@ def _secure_from_cli(add_help: bool) -> Secure:
     return SecureStandaloneConfig.get().secure_config.as_secure()
 
 
+class _UnknownParameters(logging.Handler):
+    """Collects the unknown names that concern this package, from the warnings of application_settings. Its strict mode
+    cannot be used for this: it also refuses the tables that an application has for itself."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.names: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        # the message is 'Unknown parameter <dotted path>.'
+        if (message := record.getMessage()).startswith("Unknown parameter "):
+            name = message.removeprefix("Unknown parameter ").removesuffix(".")
+            table = name.split(".")[0]
+            # a close match is a misspelled [secure_config]; other tables belong to the application
+            if get_close_matches(table.lower(), ["secure_config"], cutoff=0.9):
+                self.names.append(name)
+
+
 def print_headers_from_cli() -> None:
     """Print the headers that the config file that is passed on the command line with '-c' makes secure set."""
     # application_settings has a NullHandler, so without this its warnings are lost
     logging.basicConfig(format="%(levelname)s: %(message)s")
+    unknown = _UnknownParameters()
+    settings_logger = logging.getLogger("application_settings._private.unknown_parameters")
+    settings_logger.addHandler(unknown)
     try:
         secure = _secure_from_cli(add_help=True)
+        if unknown.names:
+            raise ValueError(f"unknown parameter(s): {', '.join(unknown.names)}")
     # a message is more useful here than a traceback; ValueError includes pydantic's ValidationError
     except (ValueError, OSError) as error:
         raise SystemExit(f"invalid configuration: {error}") from error
+    finally:
+        settings_logger.removeHandler(unknown)
     print(secure)

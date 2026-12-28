@@ -36,7 +36,9 @@ If you only need the headers, you need no configuration module of your own. Crea
 python -m secure_configurable -c config.toml
 ```
 
-This shows the headers that the file gives, and an error message if the file is invalid or not found. From your own
+This shows the headers that the file gives, and an error message if the file is invalid or not found, or has an
+unknown name in `[secure_config]`. With `strict_mode = true` in the file, it also refuses the tables that your
+application has for itself. From your own
 code, `secure_from_cli()` reads the file given with `-c` and returns the `secure.Secure` object. Both use the config
 class `SecureStandaloneConfig`, in which the options are in the table `[secure_config]`.
 
