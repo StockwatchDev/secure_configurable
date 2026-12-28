@@ -71,6 +71,25 @@ def test_config_file_that_is_asked_for_must_exist(monkeypatch: pytest.MonkeyPatc
         print_headers_from_cli()
 
 
+@pytest.mark.parametrize("name", ["config.ini", "config.yaml", "config"])
+def test_config_file_must_be_toml_or_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str) -> None:
+    """Another kind of file is not read, which would give the default headers without an error."""
+    path = tmp_path / name
+    path.write_text(CONFIG.format(max_age=600), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["x", "-c", str(path)])
+    with pytest.raises(ValueError, match="must be a .toml or .json file"):
+        secure_from_cli()
+    with pytest.raises(SystemExit, match="must be a .toml or .json file"):
+        print_headers_from_cli()
+
+
+def test_shortened_option_of_the_application_is_left_alone(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """--config of an application must not be read as a shortened --config_filepath."""
+    path = write_config(tmp_path, CONFIG.format(max_age=600))
+    monkeypatch.setattr(sys, "argv", ["x", "-c", path, "--config", str(tmp_path / "app.yaml")])
+    assert secure_from_cli().headers["Strict-Transport-Security"] == "max-age=600; includeSubDomains"
+
+
 def test_help_is_left_to_the_application(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """--help is for the parser of the application that calls secure_from_cli()."""
     monkeypatch.setattr(sys, "argv", ["x", "--help", "-c", write_config(tmp_path, CONFIG.format(max_age=600))])
@@ -94,7 +113,7 @@ def test_python_m(tmp_path: Path) -> None:
 
 
 def test_python_m_shows_warnings_of_application_settings(tmp_path: Path) -> None:
-    """A file that cannot be read gives default headers, so the command has to say why."""
+    """The command sets up logging, so that what application_settings reports is not lost."""
     path = tmp_path / "c.ini"
     path.write_text("", encoding="utf-8")
     command = [sys.executable, "-m", "secure_configurable", "-c", str(path)]

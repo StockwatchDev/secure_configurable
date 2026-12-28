@@ -27,16 +27,21 @@ def secure_from_cli() -> Secure:
 
 def _secure_from_cli(add_help: bool) -> Secure:
     # a parser of our own: the default one of application_settings is shared, so '-c' can be added to it only once
-    config_filepath_from_cli(
-        SecureStandaloneConfig,
-        parser=ArgumentParser(description="Show the security headers of a config file", add_help=add_help),
-        load=True,
+    # without abbreviations, so that e.g. --config of the application is not read as --config_filepath
+    parser = ArgumentParser(
+        description="Show the security headers of a config file", add_help=add_help, allow_abbrev=False
     )
+    config_filepath_from_cli(SecureStandaloneConfig, parser=parser, load=True)
     filepath = SecureStandaloneConfig.filepath()
     # a file that is not found is fine if it is the default location, but if it was asked for, then loading it silently
     # gives the default headers, which may differ from what was meant
     if filepath is not None and filepath != SecureStandaloneConfig.default_filepath() and not filepath.is_file():
         raise FileNotFoundError(f"config file not found: {filepath}")
+    # application_settings only logs this and uses the defaults; it does not export its enum of formats, but the type
+    # of the default format is that enum
+    suffixes = [f".{file_format.value}" for file_format in type(SecureStandaloneConfig.default_file_format())]
+    if filepath is not None and filepath.suffix.lower() not in suffixes:
+        raise ValueError(f"the config file must be a {' or '.join(suffixes)} file: {filepath}")
     return SecureStandaloneConfig.get().secure_config.as_secure()
 
 
