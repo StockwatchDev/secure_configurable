@@ -44,6 +44,12 @@ jobs:
             exit 1
           fi
 
+      # a release can be made from any commit, also from one with failing tests
+      - name: Run tests
+        run: |
+          poetry install --no-interaction --no-root --only testrunner
+          poetry run tox -e testing-py312
+
       - name: Build dist
         run: poetry build
 
